@@ -4,8 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>AhA - HLS Proxy</title>
-    <!-- Poprawny link do biblioteki HLS.js -->
-    <script src="https://jsdelivr.net"></script>
+    <script src="https://unpkg.com"></script>
     <style>
         body {
             margin: 0;
@@ -151,11 +150,9 @@
     <script>
         var hls = null;
 
-        // Publiczne serwery proxy (Luminous / PerfProd)
         const proxyList = [
             "https://luminous.dev",
             "https://luminous.dev",
-            "https://lb-eu3.cdn-perfprod.com/live/",
             "https://cdn-perfprod.com"
         ];
 
@@ -169,12 +166,12 @@
             const status = document.getElementById('status-msg');
 
             if (typeof Hls === 'undefined') {
-                status.innerText = "Błąd ładowania biblioteki HLS.js (sprawdź uBlocka lub połączenie).";
+                status.innerText = "Błąd ładowania biblioteki HLS.js.";
                 return;
             }
 
             if (proxyIndex >= proxyList.length) {
-                status.innerText = "Nie udało się połączyć (kanał jest offline lub wszystkie publiczne proxy są obecnie zablokowane).";
+                status.innerText = "Nie udało się połączyć (kanał jest offline lub serwery proxy są zablokowane).";
                 return;
             }
 
@@ -203,7 +200,6 @@
 
                 hls.on(Hls.Events.ERROR, function (event, data) {
                     if (data.fatal) {
-                        console.warn("Błąd proxy:", proxyList[proxyIndex], data);
                         startHlsStream(channel, proxyIndex + 1);
                     }
                 });
