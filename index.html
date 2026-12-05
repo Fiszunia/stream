@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>AhA - HLS Proxy</title>
-    <!-- Biblioteka HLS.js do odtwarzania strumienia wideo -->
+    <!-- Poprawny link do biblioteki HLS.js -->
     <script src="https://jsdelivr.net"></script>
     <style>
         body {
@@ -46,6 +46,7 @@
             pointer-events: none;
             text-align: center;
             padding: 20px;
+            z-index: 10;
         }
         .chat-container {
             flex: 1;
@@ -141,8 +142,8 @@
     </div>
     <div id="main-container">
         <div class="stream-container" id="video-box">
-            <div id="status-msg">Ładowanie strumienia...</div>
-            <video id="video-player" controls autoplay playsinline></video>
+            <div id="status-msg">Inicjalizacja...</div>
+            <video id="video-player" controls autoplay muted playsinline></video>
         </div>
         <div class="chat-container" id="log-box"></div>
     </div>
@@ -150,11 +151,12 @@
     <script>
         var hls = null;
 
-        // Lista publicznych serwerów proxy (w razie awarii jednego skrypt sprawdzi kolejny)
+        // Publiczne serwery proxy (Luminous / PerfProd)
         const proxyList = [
             "https://luminous.dev",
             "https://luminous.dev",
-            "https://ttv.lol"
+            "https://lb-eu3.cdn-perfprod.com/live/",
+            "https://cdn-perfprod.com"
         ];
 
         function toggleModal() {
@@ -166,12 +168,17 @@
             const video = document.getElementById('video-player');
             const status = document.getElementById('status-msg');
 
-            if (proxyIndex >= proxyList.length) {
-                status.innerText = "Nie udało się połączyć ze strumieniem (kanał offline lub serwery proxy przeciążone).";
+            if (typeof Hls === 'undefined') {
+                status.innerText = "Błąd ładowania biblioteki HLS.js (sprawdź uBlocka lub połączenie).";
                 return;
             }
 
-            const streamUrl = proxyList[proxyIndex] + channel.toLowerCase() + ".m3u8";
+            if (proxyIndex >= proxyList.length) {
+                status.innerText = "Nie udało się połączyć (kanał jest offline lub wszystkie publiczne proxy są obecnie zablokowane).";
+                return;
+            }
+
+            const streamUrl = proxyList[proxyIndex] + channel.toLowerCase() + "?allow_source=true&fast_bread=true";
             status.innerText = "Łączenie przez proxy (" + (proxyIndex + 1) + "/" + proxyList.length + ")...";
 
             if (hls) {
@@ -190,7 +197,7 @@
                 hls.on(Hls.Events.MANIFEST_PARSED, function () {
                     status.innerText = "";
                     video.play().catch(() => {
-                        status.innerText = "Kliknij odtwarzacz, aby włączyć dźwięk/obraz.";
+                        status.innerText = "Kliknij odtwarzacz, aby uruchomić obraz.";
                     });
                 });
 
@@ -201,7 +208,6 @@
                     }
                 });
             } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
-                // Wsparcie dla Safari
                 video.src = streamUrl;
                 video.addEventListener('loadedmetadata', function () {
                     status.innerText = "";
