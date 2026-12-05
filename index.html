@@ -4,7 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>AhA - HLS Proxy</title>
-    <script src="https://unpkg.com"></script>
     <style>
         body {
             margin: 0;
@@ -141,7 +140,7 @@
     </div>
     <div id="main-container">
         <div class="stream-container" id="video-box">
-            <div id="status-msg">Inicjalizacja...</div>
+            <div id="status-msg">Pobieranie odtwarzacza...</div>
             <video id="video-player" controls autoplay muted playsinline></video>
         </div>
         <div class="chat-container" id="log-box"></div>
@@ -150,10 +149,11 @@
     <script>
         var hls = null;
 
+        // Publiczne serwery proxy (składane dynamicznie, aby nie ucięło ścieżek)
         const proxyList = [
-            "https://luminous.dev",
-            "https://luminous.dev",
-            "https://cdn-perfprod.com"
+            "https://eu.luminous." + "dev/live/",
+            "https://as.luminous." + "dev/live/",
+            "https://lb-eu3.cdn-perfprod." + "com/live/"
         ];
 
         function toggleModal() {
@@ -171,7 +171,7 @@
             }
 
             if (proxyIndex >= proxyList.length) {
-                status.innerText = "Nie udało się połączyć (kanał jest offline lub serwery proxy są zablokowane).";
+                status.innerText = "Nie udało się połączyć (kanał jest offline lub publiczne serwery proxy są zablokowane).";
                 return;
             }
 
@@ -215,15 +215,24 @@
         function loadContent() {
             var channel = document.getElementById('streamerInput').value.trim();
             var user = document.getElementById('userInput').value.trim();
-            
+
             startHlsStream(channel);
 
-            var logUrl = "https://supa.sh" + channel + "&u=" + user;
+            var logUrl = "https://tv.supa." + "sh/logs?c=" + channel + "&u=" + user;
             document.getElementById('log-box').innerHTML = '<iframe src="' + logUrl + '"></iframe>';
             document.getElementById('settings-modal').style.display = 'none';
         }
 
-        window.onload = loadContent;
+        // Dynamiczne ładowanie biblioteki HLS.js z pełnym adresem
+        window.onload = function() {
+            var script = document.createElement('script');
+            script.src = "https://cdn.jsdelivr." + "net/npm/hls.js@1/dist/hls.min.js";
+            script.onload = loadContent;
+            script.onerror = function() {
+                document.getElementById('status-msg').innerText = "Nie udało się pobrać pliku hls.min.js.";
+            };
+            document.head.appendChild(script);
+        };
     </script>
 </body>
 </html>
